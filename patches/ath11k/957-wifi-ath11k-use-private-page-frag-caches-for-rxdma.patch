@@ -35,8 +35,8 @@ Signed-off-by: Mark Ruvald Pedersen <wabsie@gmail.com>
 Signed-off-by: Sahil Bakshi <sahilbakshi2001@gmail.com>
 ---
  drivers/net/wireless/ath/ath11k/dp.h    |  2 ++
- drivers/net/wireless/ath/ath11k/dp_rx.c | 49 +++++++++++++++++++++----
- 2 files changed, 43 insertions(+), 8 deletions(-)
+ drivers/net/wireless/ath/ath11k/dp_rx.c | 51 +++++++++++++++++++++----
+ 2 files changed, 44 insertions(+), 9 deletions(-)
 
 --- a/drivers/net/wireless/ath/ath11k/dp.h
 +++ b/drivers/net/wireless/ath/ath11k/dp.h
@@ -58,12 +58,11 @@ Signed-off-by: Sahil Bakshi <sahilbakshi2001@gmail.com>
  	spinlock_t idr_lock;
 --- a/drivers/net/wireless/ath/ath11k/dp_rx.c
 +++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
-@@ -4,10 +4,12 @@
-  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+@@ -5,9 +5,11 @@
   */
  
-+#include <linux/gfp.h>
  #include <linux/fips.h>
++#include <linux/gfp.h>
  #include <linux/ieee80211.h>
  #include <linux/kernel.h>
  #include <linux/skbuff.h>
@@ -129,7 +128,7 @@ Signed-off-by: Sahil Bakshi <sahilbakshi2001@gmail.com>
  		}
  
  		paddr = dma_map_single(ab->dev, skb->data,
-@@ -451,6 +482,8 @@ static int ath11k_dp_rxdma_buf_ring_free
+@@ -453,6 +484,8 @@ static int ath11k_dp_rxdma_buf_ring_free
  	idr_destroy(&rx_ring->bufs_idr);
  	spin_unlock_bh(&rx_ring->idr_lock);
  
@@ -138,7 +137,7 @@ Signed-off-by: Sahil Bakshi <sahilbakshi2001@gmail.com>
  	return 0;
  }
  
-@@ -2871,15 +2904,15 @@ static struct sk_buff *ath11k_dp_rx_allo
+@@ -2872,16 +2905,16 @@ static struct sk_buff *ath11k_dp_rx_allo
  	struct sk_buff *skb;
  	dma_addr_t paddr;
  
@@ -153,7 +152,9 @@ Signed-off-by: Sahil Bakshi <sahilbakshi2001@gmail.com>
  	if (!IS_ALIGNED((unsigned long)skb->data,
  			DP_RX_BUFFER_ALIGN_SIZE)) {
 -		skb_pull(skb, PTR_ALIGN(skb->data, DP_RX_BUFFER_ALIGN_SIZE) -
+-			 skb->data);
 +		skb_reserve(skb, PTR_ALIGN(skb->data, DP_RX_BUFFER_ALIGN_SIZE) -
- 			 skb->data);
++			    skb->data);
  	}
  
+ 	paddr = dma_map_single(ab->dev, skb->data,
