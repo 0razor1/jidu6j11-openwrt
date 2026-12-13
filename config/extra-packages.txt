@@ -45,8 +45,7 @@ miniupnpd-nftables
 kmod-batman-adv
 batctl-full
 
-# --- IPv4/IPv6 transition (464XLAT) ---
-464xlat
+# --- IPv6 LuCI support ---
 luci-proto-ipv6
 
 # --- Web UI and certificates ---
