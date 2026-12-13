@@ -10,7 +10,6 @@ cd "$ROOT"
 OPENWRT_REPO="${OPENWRT_REPO:-https://github.com/openwrt/openwrt.git}"
 OPENWRT_BRANCH="${OPENWRT_BRANCH:-main}"
 PR_NUMBER="${PR_NUMBER:-}"
-IWINFO_PRS="${IWINFO_PRS:-}"
 TARGET="${TARGET:-qualcommbe}"
 SUBTARGET="${SUBTARGET:-ipq95xx}"
 
@@ -33,7 +32,6 @@ cat > "$ROOT/build-info.env" <<EOF
 UPSTREAM_SHA=$UPSTREAM_SHA
 PR_NUMBER=$PR_NUMBER
 PR_SHA=$PR_SHA
-IWINFO_PRS="$IWINFO_PRS"
 EOF
 echo "::endgroup::"
 
@@ -65,16 +63,6 @@ echo "::group::Copy ath11k patches"
 mkdir -p package/kernel/mac80211/patches/ath11k
 for p in "$ROOT"/patches/ath11k/*.patch; do
   cp -v "$p" package/kernel/mac80211/patches/ath11k/
-done
-echo "::endgroup::"
-
-echo "::group::Apply open iwinfo PRs"
-# Downloaded as patches and dropped into the iwinfo package's patches/ dir
-for n in $IWINFO_PRS; do
-  mkdir -p package/network/utils/iwinfo/patches
-  echo "Fetching iwinfo PR #$n"
-  curl -fsSL --retry 3 "https://github.com/openwrt/iwinfo/pull/$n.patch" \
-    -o "package/network/utils/iwinfo/patches/900-iwinfo-pr-$n.patch"
 done
 echo "::endgroup::"
 

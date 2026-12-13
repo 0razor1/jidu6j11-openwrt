@@ -17,7 +17,6 @@ env:
   OPENWRT_REPO: https://github.com/openwrt/openwrt.git
   OPENWRT_BRANCH: main
   PR_NUMBER: "26498" # upstream PR with the device support; set to "" once merged
-  IWINFO_PRS: "" # open openwrt/iwinfo PRs to patch in (space-separated); set to "" once merged
   TARGET: qualcommbe
   SUBTARGET: ipq95xx
   SKUS: "6111 6411 6611 6711 6811 6911"
@@ -45,12 +44,8 @@ jobs:
           if [ -n "$PR_NUMBER" ]; then
             pr=$(git ls-remote "$OPENWRT_REPO" "refs/pull/$PR_NUMBER/head" | cut -f1)
           fi
-          iw=""
-          for n in $IWINFO_PRS; do
-            iw="$iw $(git ls-remote https://github.com/openwrt/iwinfo "refs/pull/$n/head" | cut -f1)"
-          done
-          own=$(git ls-tree -r HEAD -- config patches tree files bdf feeds.conf.default.d scripts | sha256sum | cut -d' ' -f1)
-          hash=$(echo "$up $pr $iw $own" | sha256sum | cut -c1-16)
+          own=$(git ls-tree -r HEAD -- config patches files bdf scripts | sha256sum | cut -d' ' -f1)
+          hash=$(echo "$up $pr $own" | sha256sum | cut -c1-16)
 
           last=$(gh release view --json body -q .body 2>/dev/null | grep -oP 'Build-Hash: \K\w+' || true)
           echo "current=$hash last=$last"
