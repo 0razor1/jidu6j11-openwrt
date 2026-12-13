@@ -78,5 +78,4 @@ ethtool
 ip-full
 zram-swap
 tcpdump-mini
-usteer
 luci-app-upnp
