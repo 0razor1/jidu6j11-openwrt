@@ -16,28 +16,39 @@ declare -A UART=(
   [6711]="1.8 V" [6811]="1.8 V" [6911]="1.8 V"
 )
 
-upstream_date="$(git -C "$ROOT/openwrt" log -1 --format=%cs "$UPSTREAM_SHA" 2>/dev/null || echo unknown)"
+upstream_date="${UPSTREAM_DATE:-$(git -C "$ROOT/openwrt" log -1 --format=%cs "$UPSTREAM_SHA" 2>/dev/null || echo unknown)}"
+
+print_table() {
+  local title="$1"
+  local pattern="$2"
+  cat <<EOF
+
+### $title
+
+| SKU | UART | Sysupgrade image | Size |
+|-----|------|------------------|------|
+EOF
+  for sku in $SKUS; do
+    local f
+    f="$(find "$OUT" -maxdepth 1 -name "${pattern/\{sku\}/$sku}" | head -n1)"
+    if [ -n "$f" ]; then
+      local size
+      size="$(du -h "$f" | cut -f1)"
+      echo "| $sku | ${UART[$sku]:-?} | \`$(basename "$f")\` | $size |"
+    else
+      echo "| $sku | ${UART[$sku]:-?} | _missing_ | - |"
+    fi
+  done
+}
 
 cat <<EOF
 Unofficial OpenWrt snapshot builds for the Jio Router AX6000 (JIDU6J11). Not affiliated with Jio or the OpenWrt project.
 
 > **Check your SKU before flashing.** Images are SKU-specific (wifi calibration and UART voltage differ). Flashing the wrong one can break wifi.
-
-| SKU | UART | Sysupgrade image | Size |
-|-----|------|------------------|------|
 EOF
 
-for sku in $SKUS; do
-  # Image names use the jidu<sku> form, e.g.
-  # openwrt-qualcommbe-ipq95xx-jiorouter_ax6000-jidu6111-squashfs-sysupgrade.bin
-  f="$(find "$OUT" -maxdepth 1 -name "*-jidu${sku}-*sysupgrade*" | head -n1)"
-  if [ -n "$f" ]; then
-    size="$(du -h "$f" | cut -f1)"
-    echo "| $sku | ${UART[$sku]:-?} | \`$(basename "$f")\` | $size |"
-  else
-    echo "| $sku | ${UART[$sku]:-?} | _missing_ | - |"
-  fi
-done
+print_table "Standard" "*-jidu{sku}-squashfs-sysupgrade*"
+print_table "Minimal (base + LuCI, no extra packages)" "*-jidu{sku}-minimal-squashfs-sysupgrade*"
 
 cat <<EOF
 

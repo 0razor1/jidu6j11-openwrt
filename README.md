@@ -30,10 +30,11 @@ These differences affect Wi-Fi range and thermals, so keep them in mind when com
 
 ## Downloads
 
-Builds are published on the [Releases page](https://github.com/SahilB69/jidu6j11-openwrt/releases) as `snapshot-YYYYMMDD`. The last 7 daily releases are kept, and older ones are deleted automatically. Each release contains:
+Builds are published on the [Releases page](https://github.com/SahilB69/jidu6j11-openwrt/releases) as `snapshot-YYYYMMDD`. The last 7 daily releases are kept, and older ones are deleted automatically. Each release contains two variants across all six SKUs:
 
-- **Sysupgrade images**, one per SKU. Pick the one that matches your device.
-- **`initramfs-uImage.itb`**, an image that boots from RAM. Use it for a first install or for recovery.
+- **Standard (`*-jidu<sku>-squashfs-sysupgrade.bin`):** includes [`config/extra-packages.txt`](config/extra-packages.txt) (USB storage/filesystems, USB tethering, WireGuard, SQM, `wpad-mbedtls`, tools).
+- **Minimal (`*-jidu<sku>-minimal-squashfs-sysupgrade.bin`):** [`config/base.diffconfig`](config/base.diffconfig) only (base OpenWrt + LuCI + `luci-ssl` + `ath11k` memory/ring patches, no extra packages).
+- **`initramfs-uImage.itb`**, an image that boots from RAM (both standard and minimal). Use it for a first install or for recovery.
 - **`sha256sums`**, for checking that a download is intact.
 
 GitHub also adds a "Source code" archive to every release. It only holds this repo's files (configs, scripts, patches), not OpenWrt itself.
@@ -83,7 +84,7 @@ scripts/
 - **Packages:** edit `config/extra-packages.txt`. A leading `-` removes a package that would otherwise be included.
 - **Patches:** add `git format-patch` files to `patches/openwrt/` (numbered, so the order is clear), or to `patches/ath11k/` for the Wi-Fi driver. Keep them with plain LF line endings: add `*.patch -text` to `.gitattributes` so Git doesn't convert them.
 - **After a PR is merged upstream:** clear `PR_NUMBER` (device support) at the top of `build.yml`, otherwise the patch may fail because the change is already there.
-- **Local build:** run `scripts/prepare.sh` on a machine with the OpenWrt build dependencies, then `cd openwrt && make download && make -j$(nproc)`.
+- **Local build:** run `scripts/prepare.sh` (or `VARIANT=minimal scripts/prepare.sh` for the minimal build) on a machine with the OpenWrt build dependencies, then `cd openwrt && make download && make -j$(nproc)`.
 
 ## Help get this merged upstream
 

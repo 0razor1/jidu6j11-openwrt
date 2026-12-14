@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Clone OpenWrt, merge the device-support PR, apply patches, set up feeds and .config.
 # Run from anywhere; works relative to the repo root.
-# Env: OPENWRT_REPO, OPENWRT_BRANCH, PR_NUMBER, TARGET, SUBTARGET, EXPECTED_DEVICES
+# Env: OPENWRT_REPO, OPENWRT_BRANCH, PR_NUMBER, TARGET, SUBTARGET, EXPECTED_DEVICES, VARIANT
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -12,6 +12,7 @@ OPENWRT_BRANCH="${OPENWRT_BRANCH:-main}"
 PR_NUMBER="${PR_NUMBER:-}"
 TARGET="${TARGET:-qualcommbe}"
 SUBTARGET="${SUBTARGET:-ipq95xx}"
+VARIANT="${VARIANT:-standard}"
 
 git config --global user.name "ci"
 git config --global user.email "ci@localhost"
@@ -22,6 +23,7 @@ rm -rf openwrt
 git clone --branch "$OPENWRT_BRANCH" "$OPENWRT_REPO" openwrt
 cd openwrt
 UPSTREAM_SHA="$(git rev-parse HEAD)"
+UPSTREAM_DATE="$(git log -1 --format=%cs "$UPSTREAM_SHA" 2>/dev/null || echo unknown)"
 PR_SHA=""
 if [ -n "$PR_NUMBER" ]; then
   git fetch origin "pull/$PR_NUMBER/head"
@@ -30,10 +32,12 @@ if [ -n "$PR_NUMBER" ]; then
 fi
 cat > "$ROOT/build-info.env" <<EOF
 UPSTREAM_SHA=$UPSTREAM_SHA
+UPSTREAM_DATE=$UPSTREAM_DATE
 PR_NUMBER=$PR_NUMBER
 PR_SHA=$PR_SHA
 EOF
 echo "::endgroup::"
+
 
 echo "::group::Apply patches/openwrt"
 for p in "$ROOT"/patches/openwrt/*.patch; do
@@ -41,6 +45,7 @@ for p in "$ROOT"/patches/openwrt/*.patch; do
   git am --3way "$p"
 done
 echo "::endgroup::"
+
 
 echo "::group::Copy custom BDFs"
 # BDF files live in bdf/ in this repo; the ipq-wifi package expects them in src/
@@ -50,6 +55,7 @@ if [ -d "$ROOT/bdf" ]; then
 fi
 echo "::endgroup::"
 
+
 echo "::group::Copy raw files into the tree"
 # tree/ mirrors the OpenWrt root: tree/target/linux/... is copied to target/linux/...
 # Use it for plain kernel patch files, which are applied by the kernel build with patch(1).
@@ -58,6 +64,7 @@ if [ -d "$ROOT/tree" ]; then
 fi
 echo "::endgroup::"
 
+
 echo "::group::Copy ath11k patches"
 # patches/ath11k/*.patch go into the mac80211 package's ath11k patch dir
 mkdir -p package/kernel/mac80211/patches/ath11k
@@ -65,6 +72,7 @@ for p in "$ROOT"/patches/ath11k/*.patch; do
   cp -v "$p" package/kernel/mac80211/patches/ath11k/
 done
 echo "::endgroup::"
+
 
 # Persistent dirs restored/saved by actions/cache
 mkdir -p "$ROOT/cache/dl" "$ROOT/cache/ccache"
@@ -90,6 +98,7 @@ done
 ./scripts/feeds install -a
 echo "::endgroup::"
 
+
 if [ -d "$ROOT/files" ]; then
   cp -r "$ROOT/files" files
 fi
@@ -104,16 +113,27 @@ cat "$ROOT/config/base.diffconfig" >> .config
 
 # extra-packages.txt: one package per line, "#" comments allowed.
 # A leading "-" removes a package (e.g. "-ppp").
-if [ -f "$ROOT/config/extra-packages.txt" ]; then
-  awk '
-    /^[[:space:]]*(#|$)/ { next }
-    {
-      p = $1
-      if (substr(p, 1, 1) == "-") print "# CONFIG_PACKAGE_" substr(p, 2) " is not set"
-      else                        print "CONFIG_PACKAGE_" p "=y"
-    }
-  ' "$ROOT/config/extra-packages.txt" >> .config
-fi
+case "$VARIANT" in
+  standard)
+    if [ -f "$ROOT/config/extra-packages.txt" ]; then
+      awk '
+        /^[[:space:]]*(#|$)/ { next }
+        {
+          p = $1
+          if (substr(p, 1, 1) == "-") print "# CONFIG_PACKAGE_" substr(p, 2) " is not set"
+          else                        print "CONFIG_PACKAGE_" p "=y"
+        }
+      ' "$ROOT/config/extra-packages.txt" >> .config
+    fi
+    ;;
+  minimal)
+    echo "Skipping config/extra-packages.txt for VARIANT=minimal"
+    ;;
+  *)
+    echo "::error::Unknown VARIANT '$VARIANT' (expected standard or minimal)"
+    exit 1
+    ;;
+esac
 
 cat >> .config <<'EOF'
 CONFIG_CCACHE=y
