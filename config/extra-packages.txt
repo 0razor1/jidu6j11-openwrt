@@ -75,3 +75,36 @@ ip-full
 zram-swap
 tcpdump-mini
 luci-app-upnp
+
+# ---- Added in the 0razor1 fork (first-floor extender at Abu Road) ----
+# Media server (DLNA)
+minidlna
+luci-app-minidlna
+# Jellyfin prerequisites: Jellyfin runs from a Debian chroot in an ext4 image on a USB disk (kept off for now)
+kmod-loop
+losetup
+e2fsprogs
+debootstrap
+# Performance graphs (LuCI > Statistics)
+luci-app-statistics
+collectd-mod-rrdtool
+collectd-mod-cpu
+collectd-mod-load
+collectd-mod-memory
+collectd-mod-interface
+collectd-mod-iwinfo
+collectd-mod-thermal
+collectd-mod-df
+collectd-mod-disk
+# File sharing (kmod-fs-ksmbd is already above) and Windows network discovery
+ksmbd-server
+luci-app-ksmbd
+wsdd2
+# Disk spin-down
+hd-idle
+luci-app-hd-idle
+# Mesh (wpad-mbedtls and batman-adv are already above)
+luci-proto-batman-adv
+# Steering between the two routers (802.11r stays off: it breaks on ath11k)
+usteer
+luci-app-usteer
